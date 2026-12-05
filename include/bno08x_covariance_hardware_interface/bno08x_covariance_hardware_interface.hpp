@@ -15,6 +15,7 @@
 #ifndef BNO08X_COVARIANCE_HARDWARE_INTERFACE__BNO08X_COVARIANCE_HARDWARE_INTERFACE_HPP_
 #define BNO08X_COVARIANCE_HARDWARE_INTERFACE__BNO08X_COVARIANCE_HARDWARE_INTERFACE_HPP_
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -23,6 +24,7 @@
 #include "hardware_interface/sensor_interface.hpp"
 #include "hardware_interface/types/hardware_interface_return_values.hpp"
 
+#include "diagnostic_updater/diagnostic_updater.hpp"
 #include "rclcpp/macros.hpp"
 #include "rclcpp_lifecycle/state.hpp"
 
@@ -211,7 +213,11 @@ private:
    * @brief Poll the sensor for new events.
    *
    * Called periodically at the rate of the fastest sensor report
-   * to get the buffered sensor events.
+   * to get the buffered sensor events. // sensor accuracy - for diagnostic messages ; default 9 (unknown), actual range 0 - 3
+  int hw_orientation_accuracy_{9};
+  int hw_angular_velocity_accuracy_{9};
+  int hw_linear_acceleration_accuracy_{9};
+  int hw_magnetic_field_accuracy_{9};
    *
    * Called by the poll_timer_ timer
    */
@@ -237,6 +243,30 @@ private:
    */
   void close_hardware();
 
+/**
+   * @brief Produce a set of diagnostics values
+   *
+   * @param stat
+   */
+  void produce_diagnostics(diagnostic_updater::DiagnosticStatusWrapper & stat);
+
+  /**
+   * @brief Produce a set of diagnostics values when mock is enabled
+   *
+   * Produces realistic simulated values — same key-value structure as real hardware.
+   *
+   * @param stat
+   */
+  void produce_diagnostics_mock(diagnostic_updater::DiagnosticStatusWrapper & stat);
+
+  /**
+   * @brief Helper function mapping a sensor accuracy to it's description
+   *
+   * @param accuracy
+   * @return std::string
+   */
+  static std::string sensor_accuracy_string(int accuracy);
+
   /**
    * @brief Helper funtion to parse a boolean hardware parameter
    *
@@ -259,7 +289,11 @@ private:
   int magnetometer_rate_{100};  // report frequency in Hz.
   int imu_rate_{100};           // report frequency in Hz.
   bool enable_dynamic_calibration_{false};
+  bool enable_diagnostics_{false};
+  double diagnostics_period_{1.0};  // period in seconds
   bool enable_mock_{false};
+
+  std::shared_ptr<diagnostic_updater::Updater> updater_;
 
   // ROS Timer
   rclcpp::TimerBase::SharedPtr poll_timer_;
@@ -297,6 +331,12 @@ private:
   double hw_magnetic_field_y_{0.0};
   double hw_magnetic_field_z_{0.0};
   double hw_magnetic_field_covariance_{0.0};
+
+  // sensor accuracy - for diagnostic messages ; default 9 (unknown), actual range 0 - 3
+  int hw_orientation_accuracy_{9};
+  int hw_angular_velocity_accuracy_{9};
+  int hw_linear_acceleration_accuracy_{9};
+  int hw_magnetic_field_accuracy_{9};
 
   const double microtesla_to_tesla_{1e-6};
 

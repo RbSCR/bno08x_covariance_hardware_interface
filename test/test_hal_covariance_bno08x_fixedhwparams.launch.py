@@ -65,7 +65,7 @@ def generate_test_description():
 
     launch_args = {
         'enable_magnetometer':  'false',
-        'publish_diagnostics':  'false',
+        'enable_diagnostics':   'false',
     }
 
     if not BNO08X_AVAILABLE:

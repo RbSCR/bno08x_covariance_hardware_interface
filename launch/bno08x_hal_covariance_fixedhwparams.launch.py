@@ -18,7 +18,6 @@ Example (other) usage:
     <base-usage> enable_mock_mode:=true
     <base-usage> publish_tf:=false
     <base-usage> broadcast_magnetometer:=true
-    <base-usage> publish_diagnostics:=false
 """
 
 from launch import LaunchDescription
@@ -39,7 +38,7 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'enable_dynamic_calibration',
             default_value='false',
-            description='Enamble dynamic calibration for the (enabled) sensors'
+            description='Enable dynamic calibration for the (enabled) sensors'
         ),
         DeclareLaunchArgument(
             'enable_mock_mode',
@@ -58,7 +57,6 @@ def generate_launch_description():
     enable_dynamic_calibration = LaunchConfiguration('enable_dynamic_calibration')
     enable_mock = LaunchConfiguration('enable_mock_mode')
     publish_tf = LaunchConfiguration('publish_tf')
-    publish_diagnostics = LaunchConfiguration('publish_diagnostics')
 
     # Get URDF via xacro
     robot_description_content = Command(

@@ -68,6 +68,8 @@ def generate_test_description():
         'imu_rate':               '100',
         'enable_magnetometer':    'true',
         'magnetometer_rate':      '100',
+        'enable_diagnostics':     'false',
+        'diagnostics_period':     '1.0',
         'broadcast_magnetometer': 'true',
     }
 

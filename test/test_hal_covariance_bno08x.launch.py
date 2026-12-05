@@ -6,7 +6,11 @@ imu_sensor_covariance_broadcaster) against the physical BNO08X on /dev/i2c-1 at 
 present, or in mock mode (enable_mock_mode:=true) when the hardware is not detected,
 so the suite always runs in CI regardless of sensor availability.
 
-Note: magnetometer_covariance_broadcaster is tested in another launch-file.
+Notes
+-----
+- magnetometer_covariance_broadcaster is tested in another launch-file.
+- diagnostics is tested in another launch-fle.
+
 """
 
 import math
@@ -68,6 +72,7 @@ def generate_test_description():
         'i2c_addr':             '4A',
         'axis_remap':           'East-North-Up',
         'imu_rate':             '100',
+        'enable_diagnostics':   'false',
         'enable_magnetometer':  'false',
     }
 
@@ -259,3 +264,6 @@ class TestBNO08XHalLaunch(unittest.TestCase):
             ' — expected continuous stream',
         )
 
+    # ── Diagnostics ──────────────────────────────────────────────
+    # diagnostics are tested in a separate test:
+    #   test_bno08x_hal_covariance_magnetometer_diagnostics.launch.py

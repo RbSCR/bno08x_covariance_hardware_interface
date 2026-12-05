@@ -16,6 +16,7 @@ find_package(geometry_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(bno08x_sh2_libraries REQUIRED)
+find_package(diagnostic_updater)
 
 
 # ── BNO08X covariance hardware interface(ros2_control sensor plugin) ──────────────────
@@ -35,6 +36,7 @@ target_link_libraries(bno08x_covariance_hardware_interface
   ${rclcpp_TARGETS}
   ${rclcpp_lifecycle_TARGETS}
   ${hardware_interface_TARGETS}
+  ${diagnostic_updater_TARGETS}
 )
 
 # Export hardware interface as plugin
@@ -105,6 +107,10 @@ if(BUILD_TESTING)
 
   # Tests with imu_sensor_covariance_broadcaster and magnetometer covariance_broadcaster
   add_launch_test(test/test_hal_covariance_bno08x_magnetometer.launch.py)
+
+  # Tests with imu_sensor_covariance_broadcaster,magnetometer covariance_broadcaster
+  # and diagnostics enabled
+  add_launch_test(test/test_hal_covariance_bno08x_magnetometer_diagnostics.launch.py)
 
   # Tests with 'fixed' hardware parameters and without magnetometer broadcaster; imu_sensor_covariance_broadcaster is always spawned
   add_launch_test(test/test_hal_covariance_bno08x_fixedhwparams.launch.py)

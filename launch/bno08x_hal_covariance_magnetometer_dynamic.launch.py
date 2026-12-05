@@ -27,7 +27,7 @@ Example (other) usage:
     <base-usage> enable_mock_mode:=true
     <base-usage> publish_tf:=false
     <base-usage> broadcast_magnetometer:=false
-    <base-usage> publish_diagnostics:=true
+    <base-usage> enable_diagnostics:=true
 """
 
 from launch import LaunchDescription
@@ -160,6 +160,16 @@ def generate_launch_description():
             description='Magnetometer covariance when magnetometer status is high'
         ),
         DeclareLaunchArgument(
+            'enable_diagnostics',
+            default_value='false',
+            description='Enable diagnostics in hardware_interface'
+        ),
+        DeclareLaunchArgument(
+            'diagnostics_period',
+            default_value='1.0',
+            description='Diagnostics period in sec.'
+        ),
+        DeclareLaunchArgument(
             'enable_dynamic_calibration',
             default_value='true',
             description='Enable dynamic calibration for all (enabled) sensors'
@@ -209,6 +219,9 @@ def generate_launch_description():
     magnetometer_covariance_low = LaunchConfiguration('magnetometer_covariance_low')
     magnetometer_covariance_medium = LaunchConfiguration('magnetometer_covariance_medium')
     magnetometer_covariance_high = LaunchConfiguration('magnetometer_covariance_high')
+
+    enable_diagnostics = LaunchConfiguration('enable_diagnostics')
+    diagnostics_period = LaunchConfiguration('diagnostics_period')
 
     enable_dynamic_calibration = LaunchConfiguration('enable_dynamic_calibration')
     enable_mock = LaunchConfiguration('enable_mock_mode')
@@ -267,6 +280,10 @@ def generate_launch_description():
             'magnetometer_covariance_medium:=', magnetometer_covariance_medium,
             ' ',
             'magnetometer_covariance_high:=', magnetometer_covariance_high,
+            ' ',
+            'enable_diagnostics:=', enable_diagnostics,
+            ' ',
+            'diagnostics_period:=', diagnostics_period,
             ' ',
             'enable_dynamic_calibration:=', enable_dynamic_calibration,
             ' ',

@@ -42,8 +42,9 @@
       <param name="axis_remap">East-North-Up</param>      <!-- Axis placement config -->
       <param name="imu_rate">100</param>                  <!-- IMU rate (Hz)-->
       <param name="enable_magnetometer">false</param>     <!-- enable/disable magnetometer -->
-      <!-- Note: this urdf is intended for a non-magnetometer setup -->
-      <!-- magnetometer related lines are not present. -->
+      <param name="enable_diagnostics">false</param>
+      <!-- Note: this urdf is intended for a non-magnetometer and non-diagnostics setup -->
+      <!-- magnetometer and diagnostics related lines are not present. -->
 
       <param name="orientation_covariance_unreliable">0.0375</param>
       <param name="orientation_covariance_low">0.0075</param>

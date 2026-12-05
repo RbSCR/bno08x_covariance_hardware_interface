@@ -333,6 +333,29 @@ hardware_interface::CallbackReturn BNO08XCovarianceHardwareInterface::on_init(
     }
   }
 
+  // enable_diagnostics (default: false)
+  enable_diagnostics_ = parse_bool_param("enable_diagnostics", false);
+
+  if (enable_diagnostics_) {
+    if (const auto it = info_.hardware_parameters.find("diagnostics_period");
+        it != info_.hardware_parameters.end()) {
+      try {
+        diagnostics_period_ = static_cast<double>(std::stod(it->second, nullptr));
+      } catch (const std::exception & e) {
+        RCLCPP_ERROR(logger_, "Convert-error diagnostics_period: %s", e.what());
+        return hardware_interface::CallbackReturn::ERROR;
+      }
+    }
+
+    // check diagnostics rate
+    if (diagnostics_period_ <= 0.0) {
+      RCLCPP_ERROR(
+        logger_, "Diagnostics period (%.2f sec.) is equal to or smaller than zero",
+        diagnostics_period_);
+      return hardware_interface::CallbackReturn::ERROR;
+    }
+  }
+
   // enable_dynamic_calibration (default: false)
   enable_dynamic_calibration_ = parse_bool_param("enable_dynamic_calibration", false);
 
@@ -382,10 +405,11 @@ hardware_interface::CallbackReturn BNO08XCovarianceHardwareInterface::on_init(
 
   RCLCPP_INFO(
     logger_,
-    "Initialized: i2c_bus=%d i2c_addr=0x%02X axis_remap=%s imu_rate=%d "
-    "dynamic_calibration_enabled=%s mock_enabled=%s",
-    i2c_bus_, i2c_addr_, axis_remap_.c_str(), imu_rate_,
-    enable_dynamic_calibration_ ? "true" : "false", enable_mock_ ? "true" : "false");
+    "Initialized: i2c_bus=%d i2c_addr=0x%02X axis_remap=%s imu_rate=%d diagnostics_enabled=%s "
+    "diagnostics_period=%.2f dynamic_calibration_enabled=%s mock_enabled=%s",
+    i2c_bus_, i2c_addr_, axis_remap_.c_str(), imu_rate_, enable_diagnostics_ ? "true" : "false",
+    diagnostics_period_, enable_dynamic_calibration_ ? "true" : "false",
+    enable_mock_ ? "true" : "false");
   RCLCPP_INFO(
     logger_, "  orientation_covariance unreliable=%.12f low=%.12f medium=%.12f high=%.12f",
     accuracy_orientation_covariance_[0], accuracy_orientation_covariance_[1],
@@ -422,7 +446,7 @@ hardware_interface::CallbackReturn BNO08XCovarianceHardwareInterface::on_configu
   RCLCPP_INFO(logger_, "Configuring BNO08X...");
 
   if (enable_mock_) {
-    RCLCPP_INFO(logger_, "Mock mode enabled - skipping communication initialization");
+    RCLCPP_WARN(logger_, "Mock mode enabled - skipping communication and sensor initialization");
 
     // Identity quaternion: represents no rotation (robot aligned with world frame).
     // A zero quaternion is mathematically invalid and would produce NaN in the EKF.
@@ -431,44 +455,67 @@ hardware_interface::CallbackReturn BNO08XCovarianceHardwareInterface::on_configu
     hw_orientation_y_ = 0.0;
     hw_orientation_z_ = 0.0;
     hw_orientation_covariance_ = accuracy_orientation_covariance_[0];
-
     // Angular velocity and linear acceleration stay at 0.0 (correct for a stationary mock).
-    return hardware_interface::CallbackReturn::SUCCESS;
+
+  } else {  // No mock
+    // Open communication (I2C bus)
+    try {
+      init_communication();
+    } catch (const std::exception & e) {
+      return hardware_interface::CallbackReturn::ERROR;
+    }
+
+    // Init & configure sensor
+    try {
+      init_sensor();
+    } catch (const std::exception & e) {
+      return hardware_interface::CallbackReturn::ERROR;
+    }
+
+    // ENHANCEMENT(rbscr) add chip/sensor info to init_sensor. compare bno0555
+
+    // Log sensor product info
+    RCLCPP_INFO(logger_, "Product-info %s", info_.name.c_str());
+    for (int i = 0; i < bno08x_->prodIds.numEntries; i++) {
+      RCLCPP_INFO(
+        logger_, "  Part: %u  Build: %u Version: %d.%d.%u", bno08x_->prodIds.entry[i].swPartNumber,
+        bno08x_->prodIds.entry[i].swBuildNumber, (int)bno08x_->prodIds.entry[i].swVersionMajor,
+        (int)bno08x_->prodIds.entry[i].swVersionMinor, bno08x_->prodIds.entry[i].swVersionPatch);
+    }
+
+    // Remap the axis
+    sh2_Quaternion_t quat = kAxisRemap.at(axis_remap_);
+    if (!bno08x_->setReorientation(&quat)) {
+      RCLCPP_WARN(
+        logger_, "Failed to remap axis to %s. Continuing with default axis orientation",
+        axis_remap_.c_str());
+    } else {
+      RCLCPP_INFO(logger_, "Axis remap to %s succesfull", axis_remap_.c_str());
+    }
   }
 
-  // Open communication (I2C bus)
-  try {
-    init_communication();
-  } catch (const std::exception & e) {
-    return hardware_interface::CallbackReturn::ERROR;
-  }
+  // Diagnostics updater
+  if (enable_diagnostics_) {
+    RCLCPP_INFO(logger_, "Enabling diagnostics, period=%.2f", diagnostics_period_);
 
-  // Init & configure sensor
-  try {
-    init_sensor();
-  } catch (const std::exception & e) {
-    return hardware_interface::CallbackReturn::ERROR;
-  }
+    if (get_node()) {
+      updater_ = std::make_shared<diagnostic_updater::Updater>(get_node());
+      updater_->setHardwareID(get_hardware_info().name);
+      updater_->setPeriod(diagnostics_period_);
 
-  // ENHANCEMENT(rbscr) add chip/sensor info to init_sensor. compare bno0555
-
-  // Log sensor product info
-  RCLCPP_INFO(logger_, "Product-info %s", info_.name.c_str());
-  for (int i = 0; i < bno08x_->prodIds.numEntries; i++) {
-    RCLCPP_INFO(
-      logger_, "  Part: %u  Build: %u Version: %d.%d.%u", bno08x_->prodIds.entry[i].swPartNumber,
-      bno08x_->prodIds.entry[i].swBuildNumber, (int)bno08x_->prodIds.entry[i].swVersionMajor,
-      (int)bno08x_->prodIds.entry[i].swVersionMinor, bno08x_->prodIds.entry[i].swVersionPatch);
-  }
-
-  // Remap the axis
-  sh2_Quaternion_t quat = kAxisRemap.at(axis_remap_);
-  if (!bno08x_->setReorientation(&quat)) {
-    RCLCPP_WARN(
-      logger_, "Failed to remap axis to %s. Continuing with default axis orientation",
-      axis_remap_.c_str());
-  } else {
-    RCLCPP_INFO(logger_, "Axis remap to %s succesfull", axis_remap_.c_str());
+      if (enable_mock_) {
+        updater_->add(
+          get_hardware_info().name + "_status(mock)", this,
+          &BNO08XCovarianceHardwareInterface::produce_diagnostics_mock);
+      } else {
+        updater_->add(
+          get_hardware_info().name + "_status", this,
+          &BNO08XCovarianceHardwareInterface::produce_diagnostics);
+      }
+    } else {
+      RCLCPP_WARN(logger_, "Default node is not available. Diagnostics are not enabled.");
+      enable_diagnostics_ = false;
+    }
   }
 
   RCLCPP_INFO(logger_, "BNO08X covariance HAL initialized and configured");
@@ -610,7 +657,7 @@ void BNO08XCovarianceHardwareInterface::init_sensor() {
   watchdog_->start();
 }
 
-// Transfer sesnsor values to local state storage
+// Transfer sensor values to local state storage
 void BNO08XCovarianceHardwareInterface::sensor_callback(
   void * cookie, sh2_SensorValue_t * sensor_value) {
   watchdog_->reset();
@@ -625,6 +672,7 @@ void BNO08XCovarianceHardwareInterface::sensor_callback(
         hw_magnetic_field_y_ = sensor_value->un.magneticField.y * microtesla_to_tesla_;
         hw_magnetic_field_z_ = sensor_value->un.magneticField.z * microtesla_to_tesla_;
         hw_magnetic_field_covariance_ = accuracy_magnetometer_covariance_[sensor_value->status];
+        hw_magnetic_field_accuracy_ = sensor_value->status;
       }
       break;
     case SH2_ROTATION_VECTOR:
@@ -633,6 +681,7 @@ void BNO08XCovarianceHardwareInterface::sensor_callback(
       hw_orientation_z_ = sensor_value->un.rotationVector.k;
       hw_orientation_w_ = sensor_value->un.rotationVector.real;
       hw_orientation_covariance_ = accuracy_orientation_covariance_[sensor_value->status];
+      hw_orientation_accuracy_ = sensor_value->status;
       break;
     case SH2_ACCELEROMETER:
       hw_linear_acceleration_x_ = sensor_value->un.accelerometer.x;
@@ -640,12 +689,14 @@ void BNO08XCovarianceHardwareInterface::sensor_callback(
       hw_linear_acceleration_z_ = sensor_value->un.accelerometer.z;
       hw_linear_acceleration_covariance_ =
         accuracy_linear_acceleration_covariance_[sensor_value->status];
+      hw_linear_acceleration_accuracy_ = sensor_value->status;
       break;
     case SH2_GYROSCOPE_CALIBRATED:
       hw_angular_velocity_x_ = sensor_value->un.gyroscope.x;
       hw_angular_velocity_y_ = sensor_value->un.gyroscope.y;
       hw_angular_velocity_z_ = sensor_value->un.gyroscope.z;
       hw_angular_velocity_covariance_ = accuracy_angular_velocity_covariance_[sensor_value->status];
+      hw_angular_velocity_accuracy_ = sensor_value->status;
       break;
     default:
       break;
@@ -740,6 +791,49 @@ BNO08XCovarianceHardwareInterface::export_state_interfaces() {
 hardware_interface::return_type BNO08XCovarianceHardwareInterface::read(
   const rclcpp::Time & /*time*/, const rclcpp::Duration & /*period*/) {
   return hardware_interface::return_type::OK;
+}
+
+// ── produce_diagnostics ───────────────────────────────────────────────────────────
+
+void BNO08XCovarianceHardwareInterface::produce_diagnostics(
+  diagnostic_updater::DiagnosticStatusWrapper & stat) {
+  stat.summary(diagnostic_msgs::msg::DiagnosticStatus::OK, "BNO08X-CovarianceHardware is OK");
+
+  stat.add("orientation accuracy", sensor_accuracy_string(hw_orientation_accuracy_));
+  stat.add("angular velocity accuracy", sensor_accuracy_string(hw_angular_velocity_accuracy_));
+  stat.add(
+    "linear acceleration accuracy", sensor_accuracy_string(hw_linear_acceleration_accuracy_));
+  if (enable_magnetometer_) {
+    stat.add("magnetic field accuracy", sensor_accuracy_string(hw_magnetic_field_accuracy_));
+  }
+}
+
+void BNO08XCovarianceHardwareInterface::produce_diagnostics_mock(
+  diagnostic_updater::DiagnosticStatusWrapper & stat) {
+  stat.summary(
+    diagnostic_msgs::msg::DiagnosticStatus::OK, "BNO08X-CovarianceHardware (mock) is OK");
+
+  stat.add("orientation accuracy", sensor_accuracy_string(3));
+  stat.add("angular velocity accuracy", sensor_accuracy_string(1));
+  stat.add("linear acceleration accuracy", sensor_accuracy_string(2));
+  if (enable_magnetometer_) {
+    stat.add("magnetic field accuracy", sensor_accuracy_string(3));
+  }
+}
+
+std::string BNO08XCovarianceHardwareInterface::sensor_accuracy_string(int accuracy) {
+  switch (accuracy) {
+    case 0:
+      return "unreliable";
+    case 1:
+      return "low";
+    case 2:
+      return "medium";
+    case 3:
+      return "high";
+    default:
+      return "unknown";
+  }
 }
 
 bool BNO08XCovarianceHardwareInterface::parse_bool_param(
