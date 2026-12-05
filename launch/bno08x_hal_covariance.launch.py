@@ -22,7 +22,7 @@ Example (other) usage:
     <base-usage> enable_mock_mode:=true
     <base-usage> publish_tf:=false
     <base-usage> broadcast_magnetometer:=true
-    <base-usage> publish_diagnostics:=false
+    <base-usage> enable_diagnostics:=true
 """
 
 from launch import LaunchDescription
@@ -155,6 +155,16 @@ def generate_launch_description():
             description='Magnetometer covariance when magnetometer status is high'
         ),
         DeclareLaunchArgument(
+            'enable_diagnostics',
+            default_value='false',
+            description='Enable diagnostics in hardware_interface'
+        ),
+        DeclareLaunchArgument(
+            'diagnostics_period',
+            default_value='1.0',
+            description='Diagnostics period in sec.'
+        ),
+        DeclareLaunchArgument(
             'enable_dynamic_calibration',
             default_value='false',
             description='Enable dynamic calibration for the (enabled) sensors'
@@ -169,15 +179,6 @@ def generate_launch_description():
             default_value='false',
             description=(
                 'Publish a dynamic world→base_link TF from IMU orientation for RViz visualization'
-            ),
-        ),
-        DeclareLaunchArgument(
-            # TODO(rbscr) diagnostics temporarily default disabled; awaiting ENHANCEMENT
-            'publish_diagnostics',
-            default_value='false',
-            description=(
-                'Run the bno08x_diagnostics companion node to publish sensor health '
-                'and calibration status to /diagnostics at 1 Hz'
             ),
         ),
     ]
@@ -205,6 +206,9 @@ def generate_launch_description():
     magnetometer_covariance_low = LaunchConfiguration('magnetometer_covariance_low')
     magnetometer_covariance_medium = LaunchConfiguration('magnetometer_covariance_medium')
     magnetometer_covariance_high = LaunchConfiguration('magnetometer_covariance_high')
+
+    enable_diagnostics = LaunchConfiguration('enable_diagnostics')
+    diagnostics_period = LaunchConfiguration('diagnostics_period')
 
     enable_dynamic_calibration = LaunchConfiguration('enable_dynamic_calibration')
     enable_mock = LaunchConfiguration('enable_mock_mode')
@@ -262,6 +266,10 @@ def generate_launch_description():
             'magnetometer_covariance_medium:=', magnetometer_covariance_medium,
             ' ',
             'magnetometer_covariance_high:=', magnetometer_covariance_high,
+            ' ',
+            'enable_diagnostics:=', enable_diagnostics,
+            ' ',
+            'diagnostics_period:=', diagnostics_period,
             ' ',
             'enable_dynamic_calibration:=', enable_dynamic_calibration,
             ' ',

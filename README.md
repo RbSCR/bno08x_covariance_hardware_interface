@@ -82,6 +82,8 @@ The broadcasters `imu_sensor_covariance_broadcaster` and `magnetometer_covarianc
 | `magnetometer_covariance_low` | `double` | Magnetometer covariance when magnetometer status is low |
 | `magnetometer_covariance_medium` | `double` | Magnetometer covariance when magnetometer status is medium |
 | `magnetometer_covariance_high` | `double` | Magnetometer covariance when magnetometer status is high |
+| `enable_diagnostics` | `bool` | Enable diagnostic messages |
+| `diagnostics_period` | `double` | Period (sec.) between the diagnostic messages |
 | `enable_dynamic_calibration` | `bool` | Enable dynamic calibration of the (enabled) sensors |
 | `enable_mock_mode` | `bool` | Skip I2C initialisation; publishes identity quaternion and zero velocity/acceleration/magnetic_field |
 
@@ -166,7 +168,7 @@ The dynamic_calibration is default disabled.
 The related urdf-file is `bno08x_hal_fixedhwparams.urdf.xacro` and the related controller-config-file
 is `imu_hal_covariance_broadcaster.yaml`.
 
-The urdf- and config-file are not configured for the magnetometer.
+The urdf- and config-file are not configured for the magnetometer and the diagnostics are not enabled.
 The urdf-file contains the values of the hardware parameters, the related "launch-parameters" have
 been removed from the launch-file.
 
@@ -189,7 +191,7 @@ The IMU measurements (orientation, angular velocity and linear acceleration) are
 | `publish_tf` | `bool` | `"true"` | Publish a dynamic world→base_link TF from IMU orientation for RViz visualization |
 | `broadcast_magnetometer` | `bool` | `"true"` | Broadcast magnetometer measurements using the magnetometer_broadcaster. To be usefull also set enable_magnetometer to true |
 
-The hardware parameters (see the hardware parameter table) can also be used/set in the launch files `bno08x_hal_covariance.launch.py` and `bno08x_hal_covariance_magnetometer.launch.py` to overrule the defaults set in the related `urdf.xacro`-file.
+The hardware parameters [see the hardware parameter table](#hardware-parameters) can also be used/set in the launch files `bno08x_hal_covariance.launch.py` and `bno08x_hal_covariance_magnetometer.launch.py` to overrule the defaults set in the related `urdf.xacro`-file.
 
 ## Installation
 
