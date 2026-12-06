@@ -213,11 +213,7 @@ private:
    * @brief Poll the sensor for new events.
    *
    * Called periodically at the rate of the fastest sensor report
-   * to get the buffered sensor events. // sensor accuracy - for diagnostic messages ; default 9 (unknown), actual range 0 - 3
-  int hw_orientation_accuracy_{9};
-  int hw_angular_velocity_accuracy_{9};
-  int hw_linear_acceleration_accuracy_{9};
-  int hw_magnetic_field_accuracy_{9};
+   * to get the buffered sensor events.
    *
    * Called by the poll_timer_ timer
    */
@@ -266,6 +262,14 @@ private:
    * @return std::string
    */
   static std::string sensor_accuracy_string(int accuracy);
+
+  /**
+   * @brief Helper function mapping a sensor dynamic calibration config to it's description
+   *
+   * @param dynamic_calibration_config
+   * @return std::string
+   */
+  static std::string sensor_dynamic_calibration_string(uint8_t dynamic_calibration_config);
 
   /**
    * @brief Helper funtion to parse a boolean hardware parameter
