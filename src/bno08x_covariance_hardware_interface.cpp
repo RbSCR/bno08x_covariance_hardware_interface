@@ -810,9 +810,9 @@ void BNO08XCovarianceHardwareInterface::produce_diagnostics(
 
   uint8_t dyn_calib_config{0};
   if (!bno08x_->getCalibrationConfig(&dyn_calib_config)) {
-    stat.add("dynamic_calibrated sensors", "unknown");
+    stat.add("dynamic calibrated sensors", "unknown");
   } else {
-    stat.add("dynamic_calibrated sensors", sensor_dynamic_calibration_string(dyn_calib_config));
+    stat.add("dynamic calibrated sensors", sensor_dynamic_calibration_string(dyn_calib_config));
   }
 }
 
@@ -829,9 +829,9 @@ void BNO08XCovarianceHardwareInterface::produce_diagnostics_mock(
     stat.add("magnetic field accuracy", sensor_accuracy_string(3));
   }
   if (enable_dynamic_calibration_) {
-    stat.add("dynamic_calibrated sensors", sensor_dynamic_calibration_string(3));
+    stat.add("dynamic calibrated sensors", sensor_dynamic_calibration_string(3));
   } else {
-    stat.add("dynamic_calibrated sensors", sensor_dynamic_calibration_string(0));
+    stat.add("dynamic calibrated sensors", sensor_dynamic_calibration_string(0));
   }
 }
 
