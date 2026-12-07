@@ -84,7 +84,7 @@ def generate_test_description():
 
 # ── Test helpers ──────────────────────────────────────────────────────────────
 
-def _wait_for_topic(node, topic, msg_type, timeout_sec=45.0):
+def _wait_for_topic(node, topic, msg_type, timeout_sec=30.0):
     """Spin until at least one message is received on *topic*, then return the list."""
     received = []
     sub = node.create_subscription(msg_type, topic, received.append, 10)
@@ -95,7 +95,7 @@ def _wait_for_topic(node, topic, msg_type, timeout_sec=45.0):
     return received
 
 
-def _wait_for_controller_state(node, controller_name, timeout_sec=45.0):
+def _wait_for_controller_state(node, controller_name, timeout_sec=30.0):
     """Poll list_controllers until *controller_name* reaches 'active'; return its state."""
     from controller_manager_msgs.srv import ListControllers
 
@@ -155,8 +155,8 @@ class TestBNO08XHalLaunch(unittest.TestCase):
         client = self.node.create_client(
             ListControllers, '/controller_manager/list_controllers')
         self.assertTrue(
-            client.wait_for_service(timeout_sec=45.0),
-            '/controller_manager/list_controllers not available within 45 s',
+            client.wait_for_service(timeout_sec=30.0),
+            '/controller_manager/list_controllers not available within 30 s',
         )
         self.node.destroy_client(client)
 
@@ -176,14 +176,14 @@ class TestBNO08XHalLaunch(unittest.TestCase):
         """Verify /imu_sensor_covariance_broadcaster/imu publishes at least one message."""
         from sensor_msgs.msg import Imu
         msgs = _wait_for_topic(
-            self.node, '/imu_sensor_covariance_broadcaster/imu', Imu, timeout_sec=45.0)
-        self.assertTrue(msgs, '/imu_sensor_covariance_broadcaster/imu not received within 45 s')
+            self.node, '/imu_sensor_covariance_broadcaster/imu', Imu, timeout_sec=30.0)
+        self.assertTrue(msgs, '/imu_sensor_covariance_broadcaster/imu not received within 30 s')
 
     def test_imu_frame_id(self):
         """Verify Imu messages carry frame_id = 'imu_frame'."""
         from sensor_msgs.msg import Imu
         msgs = _wait_for_topic(
-            self.node, '/imu_sensor_covariance_broadcaster/imu', Imu, timeout_sec=45.0)
+            self.node, '/imu_sensor_covariance_broadcaster/imu', Imu, timeout_sec=30.0)
         self.assertTrue(msgs, '/imu_sensor_covariance_broadcaster/imu not received')
         self.assertEqual(
             msgs[0].header.frame_id, 'imu_frame',
@@ -194,7 +194,7 @@ class TestBNO08XHalLaunch(unittest.TestCase):
         """Verify the published quaternion represents a valid rotation (norm ≈ 1)."""
         from sensor_msgs.msg import Imu
         msgs = _wait_for_topic(
-            self.node, '/imu_sensor_covariance_broadcaster/imu', Imu, timeout_sec=45.0)
+            self.node, '/imu_sensor_covariance_broadcaster/imu', Imu, timeout_sec=30.0)
         self.assertTrue(msgs, '/imu_sensor_covariance_broadcaster/imu not received')
 
         q = msgs[0].orientation
@@ -208,7 +208,7 @@ class TestBNO08XHalLaunch(unittest.TestCase):
         """Verify all angular velocity components are finite numbers."""
         from sensor_msgs.msg import Imu
         msgs = _wait_for_topic(
-            self.node, '/imu_sensor_covariance_broadcaster/imu', Imu, timeout_sec=45.0)
+            self.node, '/imu_sensor_covariance_broadcaster/imu', Imu, timeout_sec=30.0)
         self.assertTrue(msgs, '/imu_sensor_covariance_broadcaster/imu not received')
 
         av = msgs[0].angular_velocity
@@ -222,7 +222,7 @@ class TestBNO08XHalLaunch(unittest.TestCase):
         """Verify all linear acceleration components are finite numbers."""
         from sensor_msgs.msg import Imu
         msgs = _wait_for_topic(
-            self.node, '/imu_sensor_covariance_broadcaster/imu', Imu, timeout_sec=45.0)
+            self.node, '/imu_sensor_covariance_broadcaster/imu', Imu, timeout_sec=30.0)
         self.assertTrue(msgs, '/imu_sensor_covariance_broadcaster/imu not received')
 
         la = msgs[0].linear_acceleration
@@ -238,7 +238,7 @@ class TestBNO08XHalLaunch(unittest.TestCase):
 
         # First wait for the topic to be alive, then collect for 2 s
         msgs = _wait_for_topic(
-            self.node, '/imu_sensor_covariance_broadcaster/imu', Imu, timeout_sec=45.0)
+            self.node, '/imu_sensor_covariance_broadcaster/imu', Imu, timeout_sec=30.0)
         self.assertTrue(msgs, '/imu_sensor_covariance_broadcaster/imu not received')
 
         # Collect for ~2 more seconds
@@ -251,7 +251,7 @@ class TestBNO08XHalLaunch(unittest.TestCase):
         self.node.destroy_subscription(sub)
 
         self.assertGreater(
-            len(received), 1,
+            len(received), 5,
             f'IMU topic published only {len(received)} message(s) in 2 s'
             ' — expected continuous stream',
         )
