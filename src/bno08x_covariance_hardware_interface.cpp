@@ -19,6 +19,7 @@
  */
 
 #include "bno08x_covariance_hardware_interface/bno08x_covariance_hardware_interface.hpp"
+#include "bno08x/bno08x_helper.hpp"
 
 #include <fstream>
 #include <map>
@@ -456,7 +457,6 @@ hardware_interface::CallbackReturn BNO08XCovarianceHardwareInterface::on_configu
     hw_orientation_z_ = 0.0;
     hw_orientation_covariance_ = accuracy_orientation_covariance_[0];
     // Angular velocity and linear acceleration stay at 0.0 (correct for a stationary mock).
-
   } else {  // No mock
     // Open communication (I2C bus)
     try {
@@ -800,19 +800,27 @@ void BNO08XCovarianceHardwareInterface::produce_diagnostics(
   stat.summary(diagnostic_msgs::msg::DiagnosticStatus::OK, "BNO08X-CovarianceHardware is OK");
 
   // Note: keep key-value structure the same as the produce_diagnostics_mock function
-  stat.add("orientation accuracy", sensor_accuracy_string(hw_orientation_accuracy_));
-  stat.add("angular velocity accuracy", sensor_accuracy_string(hw_angular_velocity_accuracy_));
   stat.add(
-    "linear acceleration accuracy", sensor_accuracy_string(hw_linear_acceleration_accuracy_));
+    "orientation accuracy", bno08x_helper::sensor_accuracy_description(hw_orientation_accuracy_));
+  stat.add(
+    "angular velocity accuracy",
+    bno08x_helper::sensor_accuracy_description(hw_angular_velocity_accuracy_));
+  stat.add(
+    "linear acceleration accuracy",
+    bno08x_helper::sensor_accuracy_description(hw_linear_acceleration_accuracy_));
   if (enable_magnetometer_) {
-    stat.add("magnetic field accuracy", sensor_accuracy_string(hw_magnetic_field_accuracy_));
+    stat.add(
+      "magnetic field accuracy",
+      bno08x_helper::sensor_accuracy_description(hw_magnetic_field_accuracy_));
   }
 
   uint8_t dyn_calib_config{0};
   if (!bno08x_->getCalibrationConfig(&dyn_calib_config)) {
     stat.add("dynamic calibrated sensors", "unknown");
   } else {
-    stat.add("dynamic calibrated sensors", sensor_dynamic_calibration_string(dyn_calib_config));
+    stat.add(
+      "dynamic calibrated sensors",
+      bno08x_helper::dynamic_calibration_description(dyn_calib_config));
   }
 }
 
@@ -822,64 +830,20 @@ void BNO08XCovarianceHardwareInterface::produce_diagnostics_mock(
     diagnostic_msgs::msg::DiagnosticStatus::OK, "BNO08X-CovarianceHardware (mock) is OK");
 
   // Note: keep key-value structure the same as the non-mock produce_diagnostics function
-  stat.add("orientation accuracy", sensor_accuracy_string(3));
-  stat.add("angular velocity accuracy", sensor_accuracy_string(1));
-  stat.add("linear acceleration accuracy", sensor_accuracy_string(2));
+  stat.add("orientation accuracy", bno08x_helper::sensor_accuracy_description(3));
+  stat.add("angular velocity accuracy", bno08x_helper::sensor_accuracy_description(1));
+  stat.add("linear acceleration accuracy", bno08x_helper::sensor_accuracy_description(2));
   if (enable_magnetometer_) {
-    stat.add("magnetic field accuracy", sensor_accuracy_string(3));
+    stat.add("magnetic field accuracy", bno08x_helper::sensor_accuracy_description(3));
   }
   if (enable_dynamic_calibration_) {
-    stat.add("dynamic calibrated sensors", sensor_dynamic_calibration_string(3));
+    stat.add("dynamic calibrated sensors", bno08x_helper::dynamic_calibration_description(3));
   } else {
-    stat.add("dynamic calibrated sensors", sensor_dynamic_calibration_string(0));
+    stat.add("dynamic calibrated sensors", bno08x_helper::dynamic_calibration_description(0));
   }
 }
 
 // ── Helper functions ───────────────────────────────────────────────────────────
-
-std::string BNO08XCovarianceHardwareInterface::sensor_accuracy_string(int accuracy) {
-  switch (accuracy) {
-    case 0:
-      return "unreliable";
-    case 1:
-      return "low";
-    case 2:
-      return "medium";
-    case 3:
-      return "high";
-    default:
-      return "unknown";
-  }
-}
-
-std::string BNO08XCovarianceHardwareInterface::sensor_dynamic_calibration_string(
-  uint8_t dynamic_calibration_config) {
-  std::string config_string{""};
-
-  if ((dynamic_calibration_config & 0x01) == 0x01) {
-    config_string += "linear acceleration";
-  }
-
-  if ((dynamic_calibration_config & 0x02) == 0x02) {
-    if (!config_string.empty()) {
-      config_string += ", ";
-    }
-    config_string += "angular velocity";
-  }
-
-  if ((dynamic_calibration_config & 0x04) == 0x04) {
-    if (!config_string.empty()) {
-      config_string += ", ";
-    }
-    config_string += "magnetic field";
-  }
-
-  if (config_string.empty()) {
-    config_string = "none";
-  }
-
-  return config_string;
-}
 
 bool BNO08XCovarianceHardwareInterface::parse_bool_param(
   const std::string & key, bool default_value) const {
