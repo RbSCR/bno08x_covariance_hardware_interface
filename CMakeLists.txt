@@ -78,6 +78,7 @@ if(BUILD_TESTING)
   # = = = Tests = = =
   find_package(ament_cmake_gtest REQUIRED)
   find_package(ament_cmake_gmock REQUIRED)
+  find_package(ament_cmake_ros REQUIRED)
   find_package(launch_testing_ament_cmake REQUIRED)
 
 
@@ -103,17 +104,25 @@ if(BUILD_TESTING)
   # Uses enable_mock_mode:=true when the sensor is absent so CI always runs all tests.
 
   # Tests without magnetometer broadcaster; imu_sensor_covariance_broadcaster is always spawned
-  add_launch_test(test/test_hal_covariance_bno08x.launch.py)
+  add_launch_test(test/test_hal_covariance_bno08x.launch.py
+    RUNNER ${ament_cmake_ros_DIR}/run_test_isolated.py
+  )
 
   # Tests with imu_sensor_covariance_broadcaster and magnetometer covariance_broadcaster
-  add_launch_test(test/test_hal_covariance_bno08x_magnetometer.launch.py)
+  add_launch_test(test/test_hal_covariance_bno08x_magnetometer.launch.py
+    RUNNER ${ament_cmake_ros_DIR}/run_test_isolated.py
+  )
 
   # Tests with imu_sensor_covariance_broadcaster,magnetometer covariance_broadcaster
   # and diagnostics enabled
-  add_launch_test(test/test_hal_covariance_bno08x_magnetometer_diagnostics.launch.py)
+  add_launch_test(test/test_hal_covariance_bno08x_magnetometer_diagnostics.launch.py
+    RUNNER ${ament_cmake_ros_DIR}/run_test_isolated.py
+  )
 
   # Tests with 'fixed' hardware parameters and without magnetometer broadcaster; imu_sensor_covariance_broadcaster is always spawned
-  add_launch_test(test/test_hal_covariance_bno08x_fixedhwparams.launch.py)
+  add_launch_test(test/test_hal_covariance_bno08x_fixedhwparams.launch.py
+    RUNNER ${ament_cmake_ros_DIR}/run_test_isolated.py
+  )
 
 endif()
 

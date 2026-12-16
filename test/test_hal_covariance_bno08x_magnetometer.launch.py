@@ -278,4 +278,3 @@ class TestBNO08XHalLaunch(unittest.TestCase):
             f'magnetic_field topic published only {len(received)} message(s) in 2 s'
             ' — expected continuous stream',
         )
-
